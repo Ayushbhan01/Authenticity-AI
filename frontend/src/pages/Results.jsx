@@ -56,7 +56,10 @@ import {
 } from "lucide-react";
 
 import { api } from "../services/api";
+<<<<<<< HEAD
 import CertificateVerificationCard from "../components/CertificateVerificationCard";
+=======
+>>>>>>> origin/main
 
 /* ---------------------------------------------------------------------------
  * Small utilities
@@ -2189,9 +2192,12 @@ export function ReportView({ data }) {
       />
 
       <LimitNotice methods={methods} reasons={data.uncertainty_reasons} />
+<<<<<<< HEAD
       {data.metadata?.certificate_verification?.is_certificate_like && (
         <CertificateVerificationCard report={data.metadata.certificate_verification} />
       )}
+=======
+>>>>>>> origin/main
 
       <div className="rp-layout">
         <main className="rp-main">

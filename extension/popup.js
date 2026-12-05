@@ -34,7 +34,11 @@ const VERDICTS = {
   'Potentially Manipulated': { cls: 'warn',    label: 'Possibly edited' },
   'Suspicious':              { cls: 'warn',    label: 'Suspicious' },
   'Likely Authentic':        { cls: 'ok',      label: 'No AI signs found' },
+<<<<<<< HEAD
   'likely authentice':            { cls: 'neutral', label: 'likely authentice' },
+=======
+  'Inconclusive':            { cls: 'neutral', label: 'Inconclusive' },
+>>>>>>> origin/main
 };
 const OUTLINE = { bad: '#f87171', warn: '#fbbf24', ok: '#34d399', neutral: '#94a3b8' };
 
@@ -233,17 +237,29 @@ async function analyzeBlob(blob, filename) {
 }
 function canonicalAssessment(value) {
   const s = String(value || '').trim().toLowerCase();
+<<<<<<< HEAD
   if (s.includes('likely authentice') || s.includes('insufficient evidence')) return 'likely authentice';
+=======
+  if (s.includes('inconclusive') || s.includes('insufficient evidence')) return 'Inconclusive';
+>>>>>>> origin/main
   if (s.includes('manipulat') || s.includes('tamper') || s.includes('edited')) return 'Potentially Manipulated';
   if (s.includes('suspicious') || s.includes('needs a second look')) return 'Suspicious';
   if (s.includes('ai-generated') || s.includes('ai generated') || s.includes('likely ai') || s.includes('synthetic')) return 'Likely AI-Generated';
   if (s.includes('authentic') || s.includes('no signs found') || s.includes('no ai signs')) return 'Likely Authentic';
+<<<<<<< HEAD
   return 'likely authentice';
+=======
+  return 'Inconclusive';
+>>>>>>> origin/main
 }
 /** Normalizes the backend's AnalysisResponse to what the popup renders. */
 function normalize(json) {
   const r = (json && (json.result || json.report || json.analysis)) || json || {};
+<<<<<<< HEAD
   const rawAssessment = r.assessment || r.verdict || r.final_assessment || r.overall_assessment || 'likely authentice';
+=======
+  const rawAssessment = r.assessment || r.verdict || r.final_assessment || r.overall_assessment || 'Inconclusive';
+>>>>>>> origin/main
   const rawConfidence = r.confidence ?? r.confidence_label;
   let confidence = typeof rawConfidence === 'string' ? rawConfidence : '';
   if (!confidence) {
@@ -303,7 +319,11 @@ function makeRow(item) {
   return { row, body, badge, meta, thumb };
 }
 function fillRow(ui, item, result) {
+<<<<<<< HEAD
   const v = VERDICTS[result.assessment] || VERDICTS['likely authentice'];
+=======
+  const v = VERDICTS[result.assessment] || VERDICTS['Inconclusive'];
+>>>>>>> origin/main
   ui.row.className = 'row ' + v.cls;
   ui.badge.textContent = v.label;
   ui.meta.textContent = `${item.w} × ${item.h}px` + (result.confidence ? ` · ${result.confidence} confidence` : '');
@@ -409,7 +429,11 @@ async function startScan(userGesture) {
           await cacheSet(item.url, result);
         }
         fillRow(ui, item, result);
+<<<<<<< HEAD
         const v = VERDICTS[result.assessment] || VERDICTS['likely authentice'];
+=======
+        const v = VERDICTS[result.assessment] || VERDICTS['Inconclusive'];
+>>>>>>> origin/main
         if (v.cls === 'bad') tally.bad++; else if (v.cls === 'warn') tally.warn++;
       } catch (e) {
         tally.fail++;

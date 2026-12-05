@@ -1,32 +1,23 @@
 
-# Private certificate verification records
-backend/data/trusted_issuer_records.json
-
 # Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
 .venv-aegis/
+venv/
+backend/.venv/
 
 # Node
 node_modules/
 dist/
+build/
 .vite/
 
 # Environment
 .env
 .env.*
 !.env.example
-
-# Uploaded test files
-backend/uploads/*
-!backend/uploads/.gitkeep
-
-# Backups
-*.bak
-*.bak_*
-*.pre-fix.bak
 
 # IDE
 .vscode/
@@ -36,14 +27,34 @@ backend/uploads/*
 .DS_Store
 Thumbs.db
 
-# Local backend environment
-backend/.venv/
+# Private certificate records
+backend/data/trusted_issuer_records.json
+
+# Uploaded test files
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Large AI model checkpoints
+backend/model_files/checkpoints/*.pth
+backend/model_files/audio/**/*.pt
+backend/model_files/audio/**/*.pth
+
+# Model test images
+backend/model_files/test_real.jpg
+backend/model_files/test_ai.png
+ocr_test.png
 
 # Local audit data and personal photo metadata
 backend/detector_audit_results.csv
 backend/real_photo_inventory.csv
 backend/real_photo_metadata_audit.csv
 
-# Backup and temporary test image
+# Backup files
+*.bak
+*.bak_*
+*.pre-fix.bak
+backend/app/services/*_backup.py
 backend/app/services/evidence_fusion backup1.py
-ocr_test.png
+
+# Exclude local inference copy
+backend/model_files/inference.py

@@ -1,3 +1,4 @@
+
 import uuid
 import datetime
 import logging
@@ -15,16 +16,16 @@ from app.services.document_analyzer import DocumentAnalyzer
 from app.services.evidence_fusion import EvidenceFusionEngine
 from app.services.certificate_verifier import CertificateVerifier
 
-# Set up logging for professional debugging
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 router = APIRouter()
 
+
 @router.post("/analyze", response_model=AnalysisResponse)
 async def analyze_file(request: AnalysisRequest):
     logger.info(f"Starting analysis for file_id: {request.file_id}")
-    
+
     # 1. Retrieve upload session
     upload_data = store.get_upload(request.file_id)
     if not upload_data:
@@ -36,14 +37,14 @@ async def analyze_file(request: AnalysisRequest):
 
     logger.info(f"Upload data retrieved successfully. Keys found: {list(upload_data.keys())}")
 
-    # 2. Robust File Path Resolution (Handles all key variations safely)
+    # 2. Resolve file path
     path_str = (
-        upload_data.get("target_path") or 
-        upload_data.get("file_path") or 
-        upload_data.get("path") or
-        upload_data.get("filename")
+        upload_data.get("target_path")
+        or upload_data.get("file_path")
+        or upload_data.get("path")
+        or upload_data.get("filename")
     )
-    
+
     if not path_str:
         logger.error(f"No path or filename found in upload_data: {upload_data}")
         raise HTTPException(
@@ -52,8 +53,7 @@ async def analyze_file(request: AnalysisRequest):
         )
 
     file_path = Path(path_str)
-    
-    # If file_path is not absolute or doesn't exist directly, check common upload folders
+
     if not file_path.exists():
         possible_dirs = [
             Path("uploads"),
@@ -62,18 +62,21 @@ async def analyze_file(request: AnalysisRequest):
             Path("backend/uploads"),
             Path.cwd() / "uploads"
         ]
-        
+
         resolved_path = None
-        for d in possible_dirs:
-            candidate = d / Path(path_str).name
+        for directory in possible_dirs:
+            candidate = directory / Path(path_str).name
             if candidate.exists():
                 resolved_path = candidate
                 break
-                
+
         if resolved_path:
             file_path = resolved_path
         else:
-            logger.error(f"File not found on disk. Tried path: {file_path} and fallback directories.")
+            logger.error(
+                f"File not found on disk. Tried path: {file_path} "
+                "and fallback directories."
+            )
             raise HTTPException(
                 status_code=404,
                 detail=f"The uploaded file could not be located on disk at {path_str}."
@@ -81,19 +84,25 @@ async def analyze_file(request: AnalysisRequest):
 
     # 3. Extract basic metadata
     media_type = upload_data.get("media_type", "unknown")
-    original_filename = upload_data.get("original_filename", upload_data.get("filename", "unknown_file"))
+    original_filename = upload_data.get(
+        "original_filename",
+        upload_data.get("filename", "unknown_file")
+    )
 
     try:
-        # Step 1: Extract authentic metadata
+        # Step 1: Extract metadata
         logger.info("Extracting metadata...")
-        metadata = MetadataAnalyzer.analyze(file_path, media_type, original_filename)
+        metadata = MetadataAnalyzer.analyze(
+            file_path, media_type, original_filename
+        )
 
-        # Step 2: Extract provenance & C2PA content credentials
+        # Step 2: Extract provenance
         logger.info("Extracting provenance...")
         provenance = ProvenanceAnalyzer.analyze(file_path, media_type)
 
         # Step 3: Execute media-specific analyzer
         logger.info(f"Running specific analyzer for media_type: {media_type}")
+
         if media_type == "image":
             media_results, raw_evidence = ImageAnalyzer.analyze(file_path, metadata)
         elif media_type == "video":
@@ -103,32 +112,53 @@ async def analyze_file(request: AnalysisRequest):
         elif media_type == "document":
             media_results, raw_evidence = DocumentAnalyzer.analyze(file_path, metadata)
         else:
-            raise HTTPException(status_code=400, detail=f"Unsupported media type: {media_type}")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported media type: {media_type}"
+            )
 
-                # Step 3.5: Certificate issuer-record verification + separate tampering review.
-        # This is intentionally separate from AI-media classification.
+        # Step 3.5: Certificate issuer verification and tampering review
+        # Kept separate from AI-media classification.
         if media_type in ("document", "image"):
             try:
-                certificate_report, certificate_evidence = CertificateVerifier.analyze(file_path)
+                certificate_report, certificate_evidence = (
+                    CertificateVerifier.analyze(file_path)
+                )
+
                 if certificate_report.get("is_certificate_like"):
                     metadata["certificate_verification"] = certificate_report
                     raw_evidence.extend(certificate_evidence)
+
             except Exception as certificate_error:
-                logger.exception("Certificate verification module failed: %s", certificate_error)
+                logger.exception(
+                    "Certificate verification module failed: %s",
+                    certificate_error
+                )
+
                 metadata["certificate_verification"] = {
                     "is_certificate_like": True,
                     "status": "ANALYSIS_ERROR",
                     "issuer_verification": {
                         "status": "UNVERIFIED",
                         "verified": False,
-                        "reason": "The certificate verification module could not complete. No authenticity conclusion was made."
+                        "reason": (
+                            "The certificate verification module could not "
+                            "complete. No authenticity conclusion was made."
+                        )
                     },
-                    "tampering_review": {"status": "NOT_ASSESSED", "signals": []},
-                    "error": f"{type(certificate_error).__name__}: {certificate_error}"
+                    "tampering_review": {
+                        "status": "NOT_ASSESSED",
+                        "signals": []
+                    },
+                    "error": (
+                        f"{type(certificate_error).__name__}: "
+                        f"{certificate_error}"
+                    )
                 }
 
-# Step 4: Fuse all evidence channels
+        # Step 4: Fuse all evidence channels
         logger.info("Fusing evidence...")
+
         fused = EvidenceFusionEngine.fuse(
             media_type=media_type,
             media_results=media_results,
@@ -139,7 +169,9 @@ async def analyze_file(request: AnalysisRequest):
 
         # Step 5: Format and store response
         analysis_id = str(uuid.uuid4())
-        analyzed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        analyzed_at = datetime.datetime.now(
+            datetime.timezone.utc
+        ).isoformat()
 
         response = AnalysisResponse(
             analysis_id=analysis_id,
@@ -152,26 +184,32 @@ async def analyze_file(request: AnalysisRequest):
             evidence_strength=fused.get("evidence_strength", "Weak"),
             uncertainty=fused.get("uncertainty", "High"),
             uncertainty_reasons=fused.get("uncertainty_reasons", []),
-            why_explanation=fused.get("why_explanation", "No explanation provided."),
+            why_explanation=fused.get(
+                "why_explanation", "No explanation provided."
+            ),
             signals=fused.get("signals", []),
             evidence_list=fused.get("evidence_list", []),
             metadata=metadata,
             provenance=provenance,
             recommendations=fused.get("recommendations", []),
-            disclaimer=fused.get("disclaimer", "Results are for informational purposes."),
+            disclaimer=fused.get(
+                "disclaimer",
+                "Results are for informational purposes."
+            ),
             analyzed_at=analyzed_at
         )
 
-        # Save to store for future retrieval
         store.save_analysis(analysis_id, response.model_dump())
         logger.info(f"Analysis complete. ID: {analysis_id}")
-        
+
         return response
 
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception(f"Fatal error during analysis of {original_filename}: {str(e)}")
+        logger.exception(
+            f"Fatal error during analysis of {original_filename}: {str(e)}"
+        )
         raise HTTPException(
             status_code=500,
             detail=f"We couldn't analyze this file. Error: {str(e)}"
@@ -181,7 +219,7 @@ async def analyze_file(request: AnalysisRequest):
 @router.get("/results/{analysis_id}", response_model=AnalysisResponse)
 async def get_results(analysis_id: str):
     logger.info(f"Fetching results for analysis_id: {analysis_id}")
-    
+
     data = store.get_analysis(analysis_id)
     if not data:
         logger.warning(f"Analysis report '{analysis_id}' not found in store.")
@@ -189,5 +227,5 @@ async def get_results(analysis_id: str):
             status_code=404,
             detail=f"Analysis report '{analysis_id}' not found."
         )
-        
+
     return AnalysisResponse(**data)
