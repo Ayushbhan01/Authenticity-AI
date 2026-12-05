@@ -58,3 +58,14 @@ backend/app/services/evidence_fusion backup1.py
 
 # Exclude local inference copy
 backend/model_files/inference.py
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+build/
+backend/model_files/audio/pellav2/
+backend/model_files/checkpoints/
+backend/uploads/*
+!backend/uploads/.gitkeep
