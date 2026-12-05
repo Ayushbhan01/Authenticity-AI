@@ -1,0 +1,5 @@
+path,label
+model_files/test_real.jpg,real
+model_files/test_ai.png,fake
+uploads/5d087b87-1562-48df-b08f-9cc4dd6fa074.jpeg,real
+uploads/e5a8089b-eebb-403c-b12c-ad02e483876d.jpeg,real

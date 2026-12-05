@@ -1,0 +1,49 @@
+
+# Private certificate verification records
+backend/data/trusted_issuer_records.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv-aegis/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Uploaded test files
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Backups
+*.bak
+*.bak_*
+*.pre-fix.bak
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local backend environment
+backend/.venv/
+
+# Local audit data and personal photo metadata
+backend/detector_audit_results.csv
+backend/real_photo_inventory.csv
+backend/real_photo_metadata_audit.csv
+
+# Backup and temporary test image
+backend/app/services/evidence_fusion backup1.py
+ocr_test.png
